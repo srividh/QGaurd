@@ -1,0 +1,17 @@
+@QGaurd_HostAddress = http://localhost:5100
+
+GET {{QGaurd_HostAddress}}/api/car
+Accept: application/json
+
+###
+
+POST {{QGaurd_HostAddress}}/api/car
+Content-Type: application/json
+
+{
+  "vin": "MAJAXXMRKAFD98765",
+  "registrationNumber": "TS08CD5678",
+  "ownerName": "Sample Customer"
+}
+
+###
