@@ -2,9 +2,12 @@ namespace QGaurd.Models
 {
     public enum CarStatus
     {
-        Registered,
-        InInspection,
-        Approved,
-        Released
+        Draft,
+        Open,
+        Containment,
+        RootCauseAnalysis,
+        CorrectiveAction,
+        Verification,
+        Closed
     }
 }

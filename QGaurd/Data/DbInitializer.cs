@@ -15,10 +15,16 @@ namespace QGaurd.Data
             dbContext.Cars.Add(new Car
             {
                 Id = Guid.NewGuid(),
-                Vin = "MAJAXXMRKAFD12345",
-                RegistrationNumber = "TG09AB1234",
-                OwnerName = "Demo Owner",
-                Status = CarStatus.Registered,
+                Title = "Weld porosity on frame batch AR-1042",
+                Description = "Weld porosity found during frame inspection.",
+                Severity = CarSeverity.High,
+                Plant = "Plant 1",
+                Line = "Frame Assembly",
+                PartNumber = "AR-1042",
+                DueDate = DateTimeOffset.UtcNow.AddDays(7),
+                OwnerName = "John",
+                ApproverName = "David",
+                Status = CarStatus.Draft,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             });
 

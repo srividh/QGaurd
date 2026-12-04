@@ -1,17 +1,90 @@
 @QGaurd_HostAddress = http://localhost:5100
+@CarId = 00000000-0000-0000-0000-000000000000
 
 GET {{QGaurd_HostAddress}}/api/car
 Accept: application/json
 
-###
-
+### Create a draft CAR
 POST {{QGaurd_HostAddress}}/api/car
 Content-Type: application/json
 
 {
-  "vin": "MAJAXXMRKAFD98765",
-  "registrationNumber": "TS08CD5678",
-  "ownerName": "Sample Customer"
+  "title": "Weld porosity on frame batch AR-1042",
+  "description": "Weld porosity found during frame inspection.",
+  "severity": "High",
+  "plant": "Plant 1",
+  "line": "Frame Assembly",
+  "partNumber": "AR-1042",
+  "dueDate": "2026-12-11T00:00:00Z",
+  "ownerName": "John",
+  "approverName": "David"
 }
 
-###
+### Open the CAR
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "Open"
+}
+
+### Record containment action
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "Containment",
+  "containmentAction": "Stopped production of affected batch."
+}
+
+### Record root cause
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "RootCauseAnalysis",
+  "rootCause": "Welding machine calibration drift."
+}
+
+### Record corrective action
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "CorrectiveAction",
+  "correctiveAction": "Re-calibrate machine and update SOP."
+}
+
+### Send for verification
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "Verification"
+}
+
+### Reject verification and return to corrective action
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "CorrectiveAction",
+  "verificationNotes": "Need additional testing."
+}
+
+### Resubmit for verification
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "Verification"
+}
+
+### Close after verification
+PATCH {{QGaurd_HostAddress}}/api/car/{{CarId}}/status
+Content-Type: application/json
+
+{
+  "status": "Closed",
+  "verificationNotes": "Fix verified successfully."
+}

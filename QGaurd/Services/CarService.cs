@@ -34,10 +34,16 @@ namespace QGaurd.Services
             var car = new Car
             {
                 Id = Guid.NewGuid(),
-                Vin = request.Vin.Trim(),
-                RegistrationNumber = request.RegistrationNumber.Trim(),
+                Title = request.Title.Trim(),
+                Description = request.Description.Trim(),
+                Severity = request.Severity!.Value,
+                Plant = request.Plant.Trim(),
+                Line = request.Line.Trim(),
+                PartNumber = request.PartNumber.Trim(),
+                DueDate = request.DueDate!.Value,
                 OwnerName = request.OwnerName.Trim(),
-                Status = CarStatus.Registered,
+                ApproverName = request.ApproverName.Trim(),
+                Status = CarStatus.Draft,
                 CreatedAtUtc = DateTimeOffset.UtcNow
             };
 
@@ -55,12 +61,82 @@ namespace QGaurd.Services
                 return null;
             }
 
-            car.Status = request.Status;
+            if (request.Status is not { } targetStatus || !Enum.IsDefined(targetStatus))
+            {
+                throw new CarWorkflowException("A valid CAR status is required.");
+            }
+
+            if (!IsAllowedTransition(car.Status, targetStatus))
+            {
+                throw new CarWorkflowException($"The status transition from {car.Status} to {targetStatus} is not allowed.");
+            }
+
+            switch (targetStatus)
+            {
+                case CarStatus.Containment:
+                    car.ContainmentAction = RequireText(request.ContainmentAction, "Containment action");
+                    break;
+                case CarStatus.RootCauseAnalysis:
+                    car.RootCause = RequireText(request.RootCause, "Root cause");
+                    break;
+                case CarStatus.CorrectiveAction:
+                    if (car.Status == CarStatus.Verification)
+                    {
+                        car.VerificationNotes = RequireText(request.VerificationNotes, "Rejection reason");
+                        if (!string.IsNullOrWhiteSpace(request.CorrectiveAction))
+                        {
+                            car.CorrectiveAction = request.CorrectiveAction.Trim();
+                        }
+                    }
+                    else
+                    {
+                        car.CorrectiveAction = RequireText(request.CorrectiveAction, "Corrective action");
+                    }
+                    break;
+                case CarStatus.Closed:
+                    car.VerificationNotes = RequireText(request.VerificationNotes, "Verification notes");
+                    break;
+            }
+
+            car.Status = targetStatus;
             car.UpdatedAtUtc = DateTimeOffset.UtcNow;
 
             await _dbContext.SaveChangesAsync(cancellationToken);
 
             return car;
+        }
+
+        private static bool IsAllowedTransition(CarStatus currentStatus, CarStatus targetStatus)
+        {
+            return (currentStatus, targetStatus) switch
+            {
+                (CarStatus.Draft, CarStatus.Open) => true,
+                (CarStatus.Open, CarStatus.Containment) => true,
+                (CarStatus.Containment, CarStatus.RootCauseAnalysis) => true,
+                (CarStatus.RootCauseAnalysis, CarStatus.CorrectiveAction) => true,
+                (CarStatus.CorrectiveAction, CarStatus.Verification) => true,
+                (CarStatus.Verification, CarStatus.CorrectiveAction) => true,
+                (CarStatus.Verification, CarStatus.Closed) => true,
+                _ => false
+            };
+        }
+
+        private static string RequireText(string? value, string fieldName)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new CarWorkflowException($"{fieldName} is required for this status transition.");
+            }
+
+            return value.Trim();
+        }
+    }
+
+    public sealed class CarWorkflowException : Exception
+    {
+        public CarWorkflowException(string message)
+            : base(message)
+        {
         }
     }
 }

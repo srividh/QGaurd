@@ -62,13 +62,25 @@ namespace QGaurd.Controllers
                 return ValidationProblem(ModelState);
             }
 
-            var car = await _carService.UpdateStatusAsync(id, request, cancellationToken);
-            if (car is null)
+            try
             {
-                return NotFound();
-            }
+                var car = await _carService.UpdateStatusAsync(id, request, cancellationToken);
+                if (car is null)
+                {
+                    return NotFound();
+                }
 
-            return Ok(car);
+                return Ok(car);
+            }
+            catch (CarWorkflowException exception)
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Status = StatusCodes.Status400BadRequest,
+                    Title = "Invalid CAR workflow transition",
+                    Detail = exception.Message
+                });
+            }
         }
     }
 }
